@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="A private hand for a quiet cooperative card game played over a video call.">
+<meta name="theme-color" content="#1d2a3a">
+<title>Unspoken</title>
+<style>
+/* VOICE: hushed, patient, a little conspiratorial
+   IDEA: a quiet room — the only sound is a number said aloud
+   PICTURE: your hand as tall ivory tiles, lowest first
+   COLOUR+TYPE: dusk-blue ground, ivory tiles, one ember accent; system fonts (no outside requests)
+   LAYOUT: single column, thumb-sized tiles, controls under the hand */
+:root{color-scheme:light dark;--bg:light-dark(#eef0f4,#141c27);--ink:light-dark(#1d2a3a,#e8ecf2);--tile:light-dark(#fffdf7,#f4efe3);--tile-ink:#1d2a3a;--line:light-dark(#cfd5df,#2c3a4c);--mute:light-dark(#5a6678,#93a0b3);--acc:#e0632e;--panel:light-dark(#ffffff,#1b2533)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+header,main{max-width:640px;margin:auto;padding:20px max(5vw,16px) 0}
+main{padding-bottom:48px}
+h1{font-size:34px;line-height:1.05;margin:0 0 6px;letter-spacing:-.02em}
+h1 span{color:var(--acc)}
+.rule{margin:0;color:var(--mute);font-size:15px}
+.rule b{color:var(--ink)}
+body.seated h1{font-size:24px}body.seated .rule{font-size:13px}
+section[hidden]{display:none}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px;margin-top:16px}
+h2{font-size:18px;margin:0 0 8px}
+p{margin:0 0 10px}
+.mute{color:var(--mute);font-size:14px}
+label{display:block;font-size:14px;color:var(--mute);margin:10px 0 4px}
+textarea,input{width:100%;font:inherit;font-size:16px;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+textarea{min-height:120px;resize:vertical}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 18px;border-radius:10px;border:0;background:var(--ink);color:var(--bg);font:inherit;font-weight:600;cursor:pointer;text-decoration:none}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.btn:disabled{opacity:.35;cursor:default}
+.row{display:flex;gap:8px;align-items:center;margin-top:10px;flex-wrap:wrap}
+.row input{flex:1 1 120px}
+.err{color:var(--acc);font-size:14px;min-height:1.5em;margin:6px 0 0}
+#seats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-top:10px}
+#seats button{min-height:64px;font-size:20px;font-weight:600}
+.status{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px 10px;margin-top:14px}
+.pool{margin:0;flex-basis:100%;font-size:15px;color:var(--mute)}
+.pool strong{color:var(--ink);font-size:18px;font-variant-numeric:tabular-nums}
+#you{font-size:20px;font-weight:700;margin:0}
+.lvl{display:flex;align-items:center;gap:6px}
+.lvl .btn{min-width:44px;padding:0}
+.lvl strong{font-size:15px;white-space:nowrap}
+#hand{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px;min-height:132px}
+.card{width:84px;height:120px;border-radius:12px;border:0;background:var(--tile);color:var(--tile-ink);font:700 34px/1 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;font-variant-numeric:tabular-nums;box-shadow:0 1px 0 #0002,0 6px 16px -8px #0006;cursor:pointer;position:relative}
+.card::after{content:"";position:absolute;left:14px;right:14px;bottom:14px;height:3px;border-radius:2px;background:var(--acc);opacity:.7}
+.card:active{transform:translateY(2px)}
+.empty{color:var(--mute);align-self:center}
+.fixes{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.counter{display:flex;align-items:center;justify-content:space-between;gap:4px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:4px 4px 4px 10px;font-size:14px}
+.mini{width:36px;height:36px;border-radius:8px;border:1px solid var(--line);background:transparent;color:var(--ink);font:inherit;font-size:18px;cursor:pointer}
+#fix{margin-top:16px}
+#fix summary{cursor:pointer;color:var(--mute);min-height:44px;display:flex;align-items:center}
+#team .mute{margin:14px 0 0}
+.out{border-color:var(--acc)}
+.pile{font-size:14px;color:var(--mute);margin-top:12px;font-variant-numeric:tabular-nums}
+@media (max-width:420px){.mini{width:30px;height:34px}.counter{padding-left:8px}.card{width:calc((100% - 30px)/4);height:104px;font-size:28px}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Unspoken<span>.</span></h1>
+  <p class="rule">Play your cards lowest first, as a team. <b>Say your number when you play it. Say nothing else.</b></p>
+</header>
+<main>
+  <section id="setup" hidden>
+    <div class="panel">
+      <h2>Start a game</h2>
+      <p class="mute">Type 2–4 names, one per line. You'll get one link to paste in the call's chat; everyone opens it and taps their own name.</p>
+      <label for="names">Players</label>
+      <textarea id="names" placeholder="Ana&#10;Ben&#10;Cy"></textarea>
+      <div class="row"><button class="btn" id="make">Make link</button></div>
+      <p class="err" id="setupErr" role="alert"></p>
+      <div id="share" hidden>
+        <label for="link">Paste this in the chat</label>
+        <div class="row"><input id="link" readonly><button class="btn ghost" id="copy">Copy</button></div>
+        <div class="row"><a class="btn ghost" id="join">Open it here</a></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="pick" hidden>
+    <div class="panel">
+      <h2>Who are you?</h2>
+      <p class="mute">Tap your own name. If someone else already took it, say so in the call.</p>
+      <div id="seats"></div>
+    </div>
+  </section>
+
+  <section id="play" hidden>
+    <div class="status" id="status">
+      <p id="you"></p>
+      <div class="lvl"><button class="btn ghost" id="prev" aria-label="Previous level">‹</button><strong>Level <span id="level"></span></strong><button class="btn ghost" id="next" aria-label="Next level">›</button></div>
+      <p class="pool">Team: <strong id="lives"></strong> lives · <strong id="hushes"></strong> hushes</p>
+    </div>
+    <div class="panel out" id="out" hidden>
+      <h2>Out of lives</h2>
+      <p class="mute">Agree in the call, then everyone starts over.</p>
+      <button class="btn" id="restart">Start over from level 1</button>
+    </div>
+    <div id="hand" aria-label="Your hand"></div>
+    <p class="pile" id="pile"></p>
+    <div class="panel" id="team">
+      <h2>Team moments</h2>
+      <p class="mute"><b>Misplay:</b> someone played over a card. The team loses a life; everyone types the number played and taps together.</p>
+      <div class="row"><input id="below" type="number" min="1" max="100" inputmode="numeric" aria-label="Number played"><button class="btn" id="misplay">Lost a life + discard below</button></div>
+      <p class="mute"><b>Hush:</b> the team spends one when everyone agrees out loud. Everyone taps together and each discards their own lowest card.</p>
+      <div class="row"><button class="btn ghost" id="useHush">Team hush: discard my lowest</button><button class="btn ghost" id="undo">Undo</button></div>
+    </div>
+    <details id="fix">
+      <summary>Fix things</summary>
+      <p class="mute">If your team counts drifted from everyone else's, match them here.</p>
+      <div class="fixes">
+        <div class="counter"><span class="mute">Lives</span><button class="mini" id="livesMinus" aria-label="One fewer life">−</button><button class="mini" id="livesPlus" aria-label="One more life">+</button></div>
+        <div class="counter"><span class="mute">Hushes</span><button class="mini" id="hushMinus" aria-label="One fewer hush">−</button><button class="mini" id="hushPlus" aria-label="One more hush">+</button></div>
+      </div>
+      <p class="mute" id="bonus">Bonus: +1 hush after levels 2, 5, 8 · +1 life after levels 3, 6, 9</p>
+      <div class="row"><button class="btn ghost" id="reseat">Not you? Change seat</button><a class="btn ghost" id="newGame" href="./">New game</a></div>
+    </details>
+  </section>
+</main>
+<script>
+const $ = s => document.querySelector(s);
+const MAX_LEVEL = 12, DECK = 100;
+// Bonuses for clearing a level are worked out from the level alone, so every page agrees.
+const LIFE_BONUS = [3, 6, 9], HUSH_BONUS = [2, 5, 8];
+const earned = (levels, level) => levels.filter(b => b < level).length;
+
+// Every browser deals the same deck from the link alone: the seed, player count and
+// level pick one shuffle, and each seat takes its own slice of it.
+function hash(str) { let h = 2166136261; for (const c of str) h = Math.imul(h ^ c.codePointAt(0), 16777619); return h >>> 0; }
+function rng(seed) { return () => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+function deal(seed, players, level, seat) {
+  const rand = rng(hash(`${seed}|${players}|${level}`)), deck = Array.from({ length: DECK }, (_, i) => i + 1);
+  for (let i = deck.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [deck[i], deck[j]] = [deck[j], deck[i]]; }
+  return deck.slice(seat * level, seat * level + level).sort((a, b) => a - b);
+}
+
+function game() {
+  const h = new URLSearchParams(location.hash.slice(1)), g = h.get('g'), p = h.get('p');
+  const names = p ? p.split(',').filter(Boolean) : [];
+  return g && names.length >= 2 ? { seed: g, names, key: `unspoken.v1:${g}|${p}` } : null;
+}
+function load(key) { try { return JSON.parse(localStorage.getItem(key)) || {}; } catch { return {}; } }
+function save(key, state) { try { localStorage.setItem(key, JSON.stringify(state)); } catch {} }
+
+let G, S;
+function show(id) { document.body.classList.toggle('seated', id === 'play'); for (const s of document.querySelectorAll('main > section')) s.hidden = s.id !== id; }
+
+function render() {
+  G = game();
+  if (!G) return show('setup');
+  S = load(G.key);
+  if (!(S.seat >= 0 && S.seat < G.names.length)) return renderSeats();
+  S.level = Math.min(Math.max(S.level || 1, 1), MAX_LEVEL);
+  S.played ||= []; S.discarded ||= []; S.history ||= []; S.lost ||= 0; S.used ||= 0;
+  const cards = remaining();
+  const lives = G.names.length + earned(LIFE_BONUS, S.level) - S.lost, hushes = 1 + earned(HUSH_BONUS, S.level) - S.used;
+  $('#lives').textContent = lives;
+  $('#hushes').textContent = hushes;
+  $('#out').hidden = lives > 0;
+  $('#useHush').disabled = hushes <= 0 || !cards.length;
+  $('#undo').disabled = !S.history.length;
+  $('#you').textContent = `You are ${G.names[S.seat]}`;
+  $('#level').textContent = S.level;
+  $('#prev').disabled = S.level <= 1;
+  $('#next').disabled = S.level >= MAX_LEVEL;
+  $('#hand').replaceChildren(...cards.map(n => {
+    const b = document.createElement('button');
+    b.className = 'card'; b.dataset.n = n; b.textContent = n; b.setAttribute('aria-label', `Play ${n}`);
+    b.onclick = act(() => S.played.push(n));
+    return b;
+  }));
+  if (!cards.length) $('#hand').innerHTML = '<p class="empty">Your hand is empty. Wait for the others, then go to the next level.</p>';
+  $('#pile').textContent = [S.played.length && `Played: ${S.played.join(', ')}`, S.discarded.length && `Discarded: ${S.discarded.join(', ')}`].filter(Boolean).join(' · ');
+  show('play');
+}
+function renderSeats() {
+  $('#seats').replaceChildren(...G.names.map((name, i) => {
+    const b = document.createElement('button');
+    b.className = 'btn ghost'; b.textContent = name;
+    b.onclick = () => { S = { ...S, seat: i, level: S.level || 1 }; commit(); };
+    return b;
+  }));
+  show('pick');
+}
+function commit() { save(G.key, S); render(); }
+function toLevel(level) { S.level = level; S.played = []; S.discarded = []; S.history = []; commit(); }
+function remaining() {
+  const gone = new Set([...S.played, ...S.discarded]);
+  return deal(G.seed, G.names.length, S.level, S.seat).filter(n => !gone.has(n));
+}
+// Wraps a change to this level's hand or the team counts so Undo can step back over it.
+function act(change) {
+  return () => {
+    const before = { played: [...S.played], discarded: [...S.discarded], lost: S.lost, used: S.used };
+    if (change() === false) return;
+    S.history.push(before);
+    commit();
+  };
+}
+
+$('#prev').onclick = () => toLevel(S.level - 1);
+$('#next').onclick = () => toLevel(S.level + 1);
+$('#reseat').onclick = () => { delete S.seat; commit(); };
+$('#misplay').onclick = act(() => {
+  const x = Number($('#below').value);
+  S.lost++;
+  if (x) S.discarded = [...S.discarded, ...remaining().filter(n => n < x)];
+  $('#below').value = '';
+});
+$('#useHush').onclick = act(() => { S.discarded = [...S.discarded, remaining()[0]]; S.used++; });
+$('#livesMinus').onclick = act(() => { S.lost++; });
+$('#livesPlus').onclick = act(() => { S.lost--; });
+$('#hushMinus').onclick = act(() => { S.used++; });
+$('#hushPlus').onclick = act(() => { S.used--; });
+$('#undo').onclick = () => { Object.assign(S, S.history.pop()); commit(); };
+$('#restart').onclick = () => { S.lost = 0; S.used = 0; toLevel(1); };
+$('#make').onclick = () => {
+  const names = [...new Set($('#names').value.split('\n').map(n => n.replace(/,/g, ' ').trim()).filter(Boolean))];
+  if (names.length < 2 || names.length > 4) { $('#setupErr').textContent = 'Enter 2 to 4 different names.'; return; }
+  $('#setupErr').textContent = '';
+  const seed = Math.random().toString(36).slice(2, 8);
+  const url = `${location.origin}${location.pathname}#g=${seed}&p=${names.map(encodeURIComponent).join(',')}`;
+  $('#link').value = url; $('#join').href = url; $('#share').hidden = false;
+};
+$('#copy').onclick = async () => {
+  try { await navigator.clipboard.writeText($('#link').value); $('#copy').textContent = 'Copied'; }
+  catch { $('#link').select(); }
+};
+addEventListener('hashchange', render);
+render();
+</script>
+</body>
+</html>
