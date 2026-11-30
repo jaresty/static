@@ -33,8 +33,10 @@ section{display:none}section.on{display:block}
 label{display:block;font-size:14px;color:var(--mute);margin:12px 0 4px}
 input,textarea,select{width:100%;font:inherit;font-size:16px;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
 textarea{resize:vertical;min-height:64px}
-input[type=date]::-webkit-datetime-edit,input[type=date]::-webkit-datetime-edit-fields-wrapper{padding:0}
-input[type=date]::-webkit-datetime-edit-month-field,input[type=date]::-webkit-datetime-edit-day-field,input[type=date]::-webkit-datetime-edit-year-field{padding-block:0}
+input:is([type=date],[type=time])::-webkit-datetime-edit,input:is([type=date],[type=time])::-webkit-datetime-edit-fields-wrapper{padding:0}
+input[type=date]::-webkit-datetime-edit-month-field,input[type=date]::-webkit-datetime-edit-day-field,input[type=date]::-webkit-datetime-edit-year-field,input[type=time]::-webkit-datetime-edit-hour-field,input[type=time]::-webkit-datetime-edit-minute-field,input[type=time]::-webkit-datetime-edit-ampm-field{padding-block:0}
+.edit{display:grid;gap:8px;margin-top:8px}
+.link{background:none;border:0;padding:0 2px;min-height:44px;color:var(--ink);font:inherit;font-size:13px;text-decoration:underline;cursor:pointer}
 input[type=range]{padding:0;accent-color:var(--acc);border:0;background:none;min-height:44px}
 .conf{font-size:32px;font-weight:700;font-variant-numeric:tabular-nums}
 .btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 18px;border-radius:10px;border:0;background:var(--ink);color:var(--bg);font:inherit;font-weight:600;cursor:pointer}
@@ -83,12 +85,14 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:8px 4px;b
     <input type="range" id="fConf" min="1" max="99" value="70">
     <label for="fDue">Check-in date</label>
     <input type="date" id="fDue" required>
+    <label for="fTime">Check-in time (optional)</label>
+    <input type="time" id="fTime">
     <label for="fDomain">Domain (optional)</label>
     <input id="fDomain" list="domains" placeholder="General">
     <div class="chips" id="chips"></div>
     <datalist id="domains"></datalist>
     <div class="row"><button class="btn acc" type="submit">Lock entry</button></div>
-    <p class="meta">Once locked, an entry can't be edited. That's the point.</p>
+    <p class="meta">Once locked, only the check-in date can change. That's the point.</p>
   </form>
 </section>
 <section id="due"><div id="dueList"></div></section>
@@ -118,6 +122,9 @@ const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){storageOK
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const today=()=>{const d=new Date();return new Date(d.getTime()-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
+const now=()=>{const d=new Date();return new Date(d.getTime()-d.getTimezoneOffset()*6e4).toISOString().slice(0,16)};
+const when=(d,t)=>t?d+'T'+t:d;
+const fmt=due=>due.replace('T',' ');
 const plus=n=>{const d=new Date();d.setDate(d.getDate()+n);return new Date(d.getTime()-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
 const score=o=>o==='yes'?1:o==='partly'?.5:0;
 const THRESH=20,DOM_THRESH=15;
@@ -134,11 +141,11 @@ $('form').addEventListener('submit',e=>{
   e.preventDefault();
   const en={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),created:new Date().toISOString(),
     decision:$('fDecision').value.trim(),claim:$('fClaim').value.trim(),conf:+$('fConf').value,
-    due:$('fDue').value,domain:$('fDomain').value.trim()||'General',outcome:null,note:'',resolved:null};
+    due:when($('fDue').value,$('fTime').value),domain:$('fDomain').value.trim()||'General',outcome:null,note:'',resolved:null};
   if(!en.decision||!en.claim||!en.due)return;
   S.entries.push(en);save();
-  $('fDecision').value='';$('fClaim').value='';$('fDue').value=plus(30);
-  toast('Locked. Check-in '+en.due);render();
+  $('fDecision').value='';$('fClaim').value='';$('fDue').value=plus(30);$('fTime').value='';
+  toast('Locked. Check-in '+fmt(en.due));render();
 });
 
 function render(){
@@ -148,12 +155,12 @@ function render(){
   const uses={};E.forEach(x=>{if(x.domain!=='General')uses[x.domain]=(uses[x.domain]||0)+1});
   const top=Object.keys(uses).sort((a,b)=>uses[b]-uses[a]||a.localeCompare(b)).slice(0,3);
   $('chips').innerHTML=top.map(d=>`<button type="button" data-d="${esc(d)}">${esc(d)}</button>`).join('');
-  const due=E.filter(x=>!x.outcome&&x.due<=today());
+  const due=E.filter(x=>!x.outcome&&x.due<=now());
   $('dueN').hidden=!due.length;$('dueN').textContent=due.length;
 
   $('dueList').innerHTML=due.length?due.map(x=>`
     <div class="card" data-id="${esc(x.id)}">
-      <p class="meta">Due ${esc(x.due)} · ${esc(x.domain)}</p>
+      <p class="meta">Due ${esc(fmt(x.due))} · ${esc(x.domain)}</p>
       <p class="claim">${esc(x.claim)}</p>
       <p class="meta">Did it happen? Answer before you see your reasoning.</p>
       <div class="row">
@@ -164,8 +171,8 @@ function render(){
     </div>`).join(''):'<p class="empty">Nothing due. Upcoming check-ins show up here on their date.</p>';
 
   $('recList').innerHTML=E.length?[...E].reverse().map(x=>`
-    <div class="card">
-      <p class="meta">${esc(x.created.slice(0,10))} · ${esc(x.domain)} · ${x.outcome?`<span class="tag ${x.outcome}">${x.outcome}</span>`:`<span class="tag">open · ${esc(x.due)}</span>`}</p>
+    <div class="card" data-id="${esc(x.id)}">
+      <p class="meta">${esc(x.created.slice(0,10))} · ${esc(x.domain)} · ${x.outcome?`<span class="tag ${x.outcome}">${x.outcome}</span>`:`<span class="tag">open · ${esc(fmt(x.due))}</span> <button class="link" data-edit>Change check-in</button>`}</p>
       <p class="claim">${esc(x.claim)} — ${x.conf}%</p>
       <p>${esc(x.decision)}</p>
       ${x.note?`<p class="meta">Note: ${esc(x.note)}</p>`:''}
@@ -230,6 +237,21 @@ $('dueList').addEventListener('click',e=>{
   const card=e.target.closest('.card');const x=S.entries.find(y=>y.id===card.dataset.id);
   if(x){x.note=card.querySelector('.note').value.trim();save()}
   toast('Recorded');render();
+});
+
+$('recList').addEventListener('click',e=>{
+  const card=e.target.closest('.card');if(!card)return;
+  const x=S.entries.find(y=>y.id===card.dataset.id);if(!x||x.outcome)return;
+  if(e.target.matches('[data-edit]')){
+    const [d,t='']=x.due.split('T');
+    e.target.replaceWith(Object.assign(document.createElement('div'),{className:'edit',innerHTML:`
+      <input type="date" class="eDue" aria-label="Check-in date" value="${esc(d)}"><input type="time" class="eTime" aria-label="Check-in time (optional)" value="${esc(t)}">
+      <div class="row" style="margin-top:0"><button class="btn" data-save>Save</button><button class="btn ghost" data-cancel>Cancel</button></div>`}));
+    card.querySelector('.eDue').focus();
+  }else if(e.target.matches('[data-save]')){
+    const d=card.querySelector('.eDue').value;if(!d){toast('Pick a date');return}
+    x.due=when(d,card.querySelector('.eTime').value);save();toast('Check-in moved to '+fmt(x.due));render();
+  }else if(e.target.matches('[data-cancel]'))render();
 });
 
 $('exp').addEventListener('click',()=>{

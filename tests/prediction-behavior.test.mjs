@@ -71,6 +71,48 @@ test('locking an entry saves it, clears the form, and confirms the check-in date
   await assert.doesNotReject(toast(page).filter({ hasText: 'Locked. Check-in 2027-03-15' }).waitFor({ timeout: 2000 }));
 });
 
+test('an optional check-in time is saved with the date, and left off when blank', async () => {
+  const page = await open();
+  for (const time of ['09:30', '']) {
+    await page.fill('#fDecision', 'Stretch the team');
+    await page.fill('#fClaim', 'Ships by March');
+    await page.fill('#fDue', '2027-03-15');
+    await page.fill('#fTime', time);
+    await page.click('button[type=submit]');
+  }
+  assert.deepEqual((await stored(page)).map(x => x.due), ['2027-03-15T09:30', '2027-03-15']);
+  assert.equal(await page.inputValue('#fTime'), '');
+});
+
+test('a timed check-in is due once its time has passed today, not before', async () => {
+  const hm = n => { const d = new Date(Date.now() + n * 6e4); return d.toTimeString().slice(0, 5); };
+  const page = await open({ entries: [
+    entry({ claim: 'Earlier today', due: `${localDate(0)}T${hm(-2)}` }),
+    entry({ claim: 'Later today', due: `${localDate(0)}T${hm(5)}` }),
+  ] });
+  await page.click('nav button[data-t=due]');
+  assert.deepEqual(await page.locator('#dueList .claim').allTextContents(), ['Earlier today']);
+});
+
+test('an open entry\'s check-in can be changed from the record, leaving the prediction sealed', async () => {
+  const page = await open({ entries: [entry({ id: 'e1', due: '2027-05-01', claim: 'Ships', conf: 70 })] });
+  await page.click('nav button[data-t=record]');
+  const card = page.locator('#recList .card');
+  await card.locator('[data-edit]').click();
+  await card.locator('.eDue').fill('2027-06-02');
+  await card.locator('.eTime').fill('14:15');
+  await card.locator('[data-save]').click();
+  const [saved] = await stored(page);
+  assert.deepEqual({ due: saved.due, claim: saved.claim, conf: saved.conf, outcome: saved.outcome }, { due: '2027-06-02T14:15', claim: 'Ships', conf: 70, outcome: null });
+  assert.match(await page.locator('#recList .card').textContent(), /open · 2027-06-02 14:15/);
+});
+
+test('resolved entries offer no check-in editor', async () => {
+  const page = await open({ entries: [entry({ outcome: 'yes' }), entry()] });
+  await page.click('nav button[data-t=record]');
+  assert.equal(await page.locator('#recList [data-edit]').count(), 1);
+});
+
 test('an incomplete entry is not saved', async () => {
   const page = await open();
   await page.fill('#fDecision', 'Stretch the team');
