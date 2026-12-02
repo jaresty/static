@@ -33,6 +33,9 @@ section{display:none}section.on{display:block}
 label{display:block;font-size:14px;color:var(--mute);margin:12px 0 4px}
 input,textarea,select{width:100%;font:inherit;font-size:16px;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
 textarea{resize:vertical;min-height:64px}
+/* iOS Safari sizes native date/time controls to their content and ignores width:100%; drop the native look so they fit the column */
+input:is([type=date],[type=time]){-webkit-appearance:none;appearance:none;display:block;max-width:100%;min-height:46px}
+input:is([type=date],[type=time])::-webkit-date-and-time-value{text-align:left;min-height:1.5em}
 input:is([type=date],[type=time])::-webkit-datetime-edit,input:is([type=date],[type=time])::-webkit-datetime-edit-fields-wrapper{padding:0}
 input[type=date]::-webkit-datetime-edit-month-field,input[type=date]::-webkit-datetime-edit-day-field,input[type=date]::-webkit-datetime-edit-year-field,input[type=time]::-webkit-datetime-edit-hour-field,input[type=time]::-webkit-datetime-edit-minute-field,input[type=time]::-webkit-datetime-edit-ampm-field{padding-block:0}
 .edit{display:grid;gap:8px;margin-top:8px}
