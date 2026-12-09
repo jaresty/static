@@ -55,13 +55,13 @@ function l14() {
 }
 
 function l15() {
-  const initial = model.createSession();
+  const initial = model.selectAssemblyRole(model.createSession(), 'secondary');
   const sourceBefore = model.getCurrentStem(initial).details.plan.value;
   const mirrored = model.setOrientation(initial, 'mirrored');
   const sourceAfter = model.getCurrentStem(mirrored).details.plan.value;
   assert.equal(sourceAfter, sourceBefore);
-  assert.equal(model.getDisplayStem(initial).details.plan.value, -8);
-  assert.equal(model.getDisplayStem(mirrored).details.plan.value, 8);
+  assert.equal(model.getDisplayStem(initial).details.plan.value, 30);
+  assert.equal(model.getDisplayStem(mirrored).details.plan.value, -30);
   assert.equal(mirrored.orientation, 'mirrored');
   console.log('PASS l15: display mirrors without mutating source geometry');
 }
@@ -130,8 +130,8 @@ function l21() {
 
 function l22() {
   const shu = model.getCurrentStem(model.createSession());
-  assert.equal(shu.details.elevation.value, 80);
-  console.log('PASS l22: Upright Shu is provisionally ten degrees off vertical');
+  assert.equal(shu.details.elevation.value, 90);
+  console.log('PASS l22: Upright Shu is vertical');
 }
 
 const checks = { l11, l12, l13, l14, l15, l16, l18, l19, l20, l21, l22 };

@@ -7,8 +7,8 @@ const LENGTH_RATIOS = Object.freeze({
 const STEM_BLUEPRINTS = Object.freeze({
   subject: {
     kenzan: { x: 42, y: 42, label: 'rear-left of center', status: 'editorial-approximation' },
-    plan: { value: -8, reference: 'container front', status: 'editorial-approximation' },
-    elevation: { value: 80, reference: 'horizontal plane', status: 'editorial-approximation' }
+    plan: { value: 0, reference: 'container front', status: 'editorial-approximation' },
+    elevation: { value: 90, reference: 'horizontal plane', status: 'editorial-approximation' }
   },
   secondary: {
     kenzan: { x: 38, y: 46, label: 'left of the Subject', status: 'editorial-approximation' },
@@ -17,7 +17,7 @@ const STEM_BLUEPRINTS = Object.freeze({
   },
   object: {
     kenzan: { x: 46, y: 47, label: 'right-front of the Subject', status: 'editorial-approximation' },
-    plan: { value: -15, reference: 'container front', status: 'source-aligned-provisional' },
+    plan: { value: -45, reference: 'container front', status: 'source-aligned-provisional' },
     elevation: { value: 30, reference: 'horizontal plane', status: 'editorial-approximation' }
   }
 });

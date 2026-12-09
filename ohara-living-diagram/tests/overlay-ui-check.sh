@@ -31,14 +31,14 @@ check_plan() {
   agent-browser --session "$SESSION" click '#step-next' >/dev/null
   agent-browser --session "$SESSION" click '#step-next' >/dev/null
   [[ "$(agent-browser --session "$SESSION" get count '.angle-arc')" == "1" ]] || { echo "FAIL a20-plan: angle arc is absent" >&2; exit 1; }
-  [[ "$(agent-browser --session "$SESSION" get text '.angle-label')" == "8° RIGHT" ]] || { echo "FAIL a20-plan: degree-and-direction label is absent" >&2; exit 1; }
+  [[ "$(agent-browser --session "$SESSION" get text '.angle-label')" == "0° LEFT" ]] || { echo "FAIL a20-plan: degree-and-direction label is absent" >&2; exit 1; }
 }
 check_elevation() {
   agent-browser --session "$SESSION" click '#step-next' >/dev/null
   agent-browser --session "$SESSION" click '#step-next' >/dev/null
   agent-browser --session "$SESSION" click '#step-next' >/dev/null
   [[ "$(agent-browser --session "$SESSION" get count '.angle-arc')" == "1" ]] || { echo "FAIL a20-elevation: angle arc is absent" >&2; exit 1; }
-  [[ "$(agent-browser --session "$SESSION" get text '.angle-label')" == "80°" ]] || { echo "FAIL a20-elevation: degree label is absent" >&2; exit 1; }
+  [[ "$(agent-browser --session "$SESSION" get text '.angle-label')" == "90°" ]] || { echo "FAIL a20-elevation: degree label is absent" >&2; exit 1; }
 }
 
 case "$TARGET" in
@@ -51,9 +51,9 @@ case "$TARGET" in
     agent-browser --session "$SESSION" click '#step-next' >/dev/null
     [[ "$(agent-browser --session "$SESSION" get count '.kenzan-holder[data-object="whole-kenzan"]')" == "1" && "$(agent-browser --session "$SESSION" get count '.kenzan-target,.kenzan-measure line')" == "0" ]] || { echo "FAIL a20-kenzan: whole-holder semantics are absent" >&2; exit 1; }
     agent-browser --session "$SESSION" click '#step-next' >/dev/null
-    [[ "$(agent-browser --session "$SESSION" get count '.angle-arc')" == "1" && "$(agent-browser --session "$SESSION" get text '.angle-label')" == "8° RIGHT" ]] || { echo "FAIL a20-plan: angle annotation is absent" >&2; exit 1; }
+    [[ "$(agent-browser --session "$SESSION" get count '.angle-arc')" == "1" && "$(agent-browser --session "$SESSION" get text '.angle-label')" == "0° LEFT" ]] || { echo "FAIL a20-plan: angle annotation is absent" >&2; exit 1; }
     agent-browser --session "$SESSION" click '#step-next' >/dev/null
-    [[ "$(agent-browser --session "$SESSION" get count '.angle-arc')" == "1" && "$(agent-browser --session "$SESSION" get text '.angle-label')" == "80°" ]] || { echo "FAIL a20-elevation: angle annotation is absent" >&2; exit 1; }
+    [[ "$(agent-browser --session "$SESSION" get count '.angle-arc')" == "1" && "$(agent-browser --session "$SESSION" get text '.angle-label')" == "90°" ]] || { echo "FAIL a20-elevation: angle annotation is absent" >&2; exit 1; }
     ;;
   *) echo "Unknown target: $TARGET" >&2; exit 2 ;;
 esac

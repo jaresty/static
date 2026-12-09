@@ -74,7 +74,7 @@ check_style_availability() {
 }
 
 check_style_geometry() {
-  local readings=('8°|RIGHT OF CONTAINER FRONT' '45°|LEFT OF CONTAINER FRONT' '45°|LEFT OF CONTAINER FRONT')
+  local readings=('0°|LEFT OF CONTAINER FRONT' '45°|LEFT OF CONTAINER FRONT' '45°|RIGHT OF CONTAINER FRONT')
   for index in 0 1 2; do
     agent-browser --session "$SESSION" click "[data-style-index=\"$index\"]" >/dev/null
     agent-browser --session "$SESSION" click '[data-mode="lesson"]' >/dev/null
@@ -191,7 +191,7 @@ check_reference_plan_frame() {
 
 check_reference_plan_projection() {
   open_reference
-  local expected=('[-8,30,-15]' '[45,-8,-30]' '[45,-12,-30]') elevations=('[80,45,30]' '[20,90,40]' '[20,90,40]')
+  local expected=('[0,30,-45]' '[45,-8,-30]' '[-45,135,30]') elevations=('[90,45,30]' '[20,90,40]' '[20,80,40]')
   for index in 0 1 2; do
     agent-browser --session "$SESSION" click "[data-style-index=\"$index\"]" >/dev/null
     [[ "$(agent-browser --session "$SESSION" eval "(()=>{const expected=${expected[$index]},elevations=${elevations[$index]},lines=[...document.querySelector('.shared-views svg[aria-label^=\"Bird\"]')?.querySelectorAll('.stem line')||[]];return lines.length===3&&lines.every((l,i)=>{const dx=+l.getAttribute('x2')-+l.getAttribute('x1'),dy=+l.getAttribute('y2')-+l.getAttribute('y1');if(elevations[i]>=89)return Math.hypot(dx,dy)<.2;const actual=Math.atan2(-dx,dy)*180/Math.PI,delta=((actual-expected[i]+540)%360)-180;return Math.abs(delta)<.2})})()")" == "true" ]] || { echo "FAIL p18-reference-plan: plan rays do not match projected signed front-axis angles" >&2; exit 1; }
@@ -200,7 +200,7 @@ check_reference_plan_projection() {
 
 check_reference_front_side() {
   open_reference
-  local plans=('[-8,30,-15]' '[45,-8,-30]' '[45,-12,-30]') elevations=('[80,45,30]' '[20,90,40]' '[20,90,40]')
+  local plans=('[0,30,-45]' '[45,-8,-30]' '[-45,135,30]') elevations=('[90,45,30]' '[20,90,40]' '[20,80,40]')
   for index in 0 1 2; do
     agent-browser --session "$SESSION" click "[data-style-index=\"$index\"]" >/dev/null
     [[ "$(agent-browser --session "$SESSION" eval "(()=>{const plans=${plans[$index]},elevations=${elevations[$index]},lines=[...document.querySelector('.shared-views svg[aria-label^=\"Front\"]')?.querySelectorAll('.stem line')||[]];return lines.length===3&&lines.every((l,i)=>elevations[i]>=89||Math.sign(+l.getAttribute('x2')-+l.getAttribute('x1'))===-Math.sign(plans[i]))})()")" == "true" ]] || { echo "FAIL p19-reference-front: front projection reverses plan left and right" >&2; exit 1; }
@@ -209,7 +209,7 @@ check_reference_front_side() {
 
 check_reference_elevation_projection() {
   open_reference
-  local expected=('[80,45,30]' '[20,90,40]' '[20,90,40]')
+  local expected=('[90,45,30]' '[20,90,40]' '[20,80,40]')
   for index in 0 1 2; do
     agent-browser --session "$SESSION" click "[data-style-index=\"$index\"]" >/dev/null
     if [[ "$FAULT" == "reference-elevation" ]]; then agent-browser --session "$SESSION" eval "document.querySelector('.shared-views svg[aria-label^=\"Front\"] .stem line').setAttribute('y2','77')" >/dev/null; fi
@@ -219,7 +219,7 @@ check_reference_elevation_projection() {
 
 check_reference_spatial_side() {
   open_reference
-  local plans=('[-8,30,-15]' '[45,-8,-30]' '[45,-12,-30]') elevations=('[80,45,30]' '[20,90,40]' '[20,90,40]')
+  local plans=('[0,30,-45]' '[45,-8,-30]' '[-45,135,30]') elevations=('[90,45,30]' '[20,90,40]' '[20,80,40]')
   for index in 0 1 2; do
     agent-browser --session "$SESSION" click "[data-style-index=\"$index\"]" >/dev/null
     [[ "$(agent-browser --session "$SESSION" eval "(()=>{const plans=${plans[$index]},elevations=${elevations[$index]},lines=[...document.querySelector('.shared-views svg[aria-label^=\"Spatial\"]')?.querySelectorAll('.stem line')||[]];return lines.length===3&&lines.every((l,i)=>elevations[i]>=89||Math.sign(+l.getAttribute('x2')-+l.getAttribute('x1'))===-Math.sign(plans[i]))})()")" == "true" ]] || { echo "FAIL p21-reference-spatial: spatial projection reverses plan left and right" >&2; exit 1; }
@@ -297,11 +297,11 @@ case "$TARGET" in
   reference-spatial) check_reference_spatial_side ;;
   kenzan-contrast) check_kenzan_contrast ;;
   upright-fuku) check_role_reading 0 SECONDARY '30°' 'LEFT OF CONTAINER FRONT' 'FAIL p4-upright-fuku: Fuku is not 30 degrees left of front' ;;
-  upright-object) check_role_reading 0 OBJECT '15°' 'RIGHT OF CONTAINER FRONT' 'FAIL p5-upright-object: Object is not 15 degrees right of front' ;;
+  upright-object) check_role_reading 0 OBJECT '45°' 'RIGHT OF CONTAINER FRONT' 'FAIL p5-upright-object: Object is not 45 degrees right of front' ;;
   slanting-subject) check_role_reading 1 SUBJECT '45°' 'LEFT OF CONTAINER FRONT' 'FAIL p6-slanting-subject: Subject is not 45 degrees left of front' ;;
   slanting-object) check_role_reading 1 OBJECT '30°' 'RIGHT OF CONTAINER FRONT' 'FAIL p7-slanting-object: Object is not 30 degrees right of front' ;;
-  water-subject) check_role_reading 2 SUBJECT '45°' 'LEFT OF CONTAINER FRONT' 'FAIL p8-water-subject: Subject is not 45 degrees left of front' ;;
-  water-object) check_role_reading 2 OBJECT '30°' 'RIGHT OF CONTAINER FRONT' 'FAIL p9-water-object: Object is not 30 degrees right of front' ;;
+  water-subject) check_role_reading 2 SUBJECT '45°' 'RIGHT OF CONTAINER FRONT' 'FAIL p8-water-subject: Subject is not 45 degrees right of front' ;;
+  water-object) check_role_reading 2 OBJECT '30°' 'LEFT OF CONTAINER FRONT' 'FAIL p9-water-object: Object is not 30 degrees left of front' ;;
   source-boundary) check_source_boundaries ;;
   review-layout) check_review_layout ;;
   review-legibility) check_review_legibility ;;

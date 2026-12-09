@@ -64,14 +64,14 @@ check_reference_mirror() {
   agent-browser --session "$SESSION" click '#step-next' >/dev/null
   agent-browser --session "$SESSION" click '#orientation-toggle' >/dev/null
   agent-browser --session "$SESSION" click '[data-mode="reference"]' >/dev/null
-  [[ "$(agent-browser --session "$SESSION" eval "(()=>{const text=document.querySelector('#reference-rows tr td:nth-child(3)').textContent.trim(),line=document.querySelector('.shared-views svg[aria-label^=\"Bird\"] .stem[data-role=\"subject\"] line'),dx=+line.getAttribute('x2')-+line.getAttribute('x1'),dy=+line.getAttribute('y2')-+line.getAttribute('y1'),angle=Math.atan2(-dx,dy)*180/Math.PI;return text==='45° right of front'&&Math.abs(angle+45)<.2})()")" == "true" ]] \
+  [[ "$(agent-browser --session "$SESSION" eval "(()=>{const text=document.querySelector('#reference-rows tr td:nth-child(3)').textContent.trim(),line=document.querySelector('.shared-views svg[aria-label^=\"Bird\"] .stem[data-role=\"subject\"] line'),dx=+line.getAttribute('x2')-+line.getAttribute('x1'),dy=+line.getAttribute('y2')-+line.getAttribute('y1'),angle=Math.atan2(-dx,dy)*180/Math.PI;return text==='45° left of front'&&Math.abs(angle-45)<.2})()")" == "true" ]] \
     || { echo "FAIL u6-reference-mirror: mirrored assembly reverts to standard Reference directions" >&2; exit 1; }
 }
 
 check_plan_notation() {
   agent-browser --session "$SESSION" click '#step-next' >/dev/null
   agent-browser --session "$SESSION" click '#step-next' >/dev/null
-  [[ "$(agent-browser --session "$SESSION" get text '.angle-label')" == "8° RIGHT" ]] \
+  [[ "$(agent-browser --session "$SESSION" get text '.angle-label')" == "0° LEFT" ]] \
     || { echo "FAIL u7-plan-notation: diagram uses raw signed notation instead of prose direction" >&2; exit 1; }
 }
 
@@ -187,7 +187,7 @@ check_header_sync() {
 
 check_reference_plan_projection_length() {
   agent-browser --session "$SESSION" click '[data-mode="reference"]' >/dev/null
-  [[ "$(agent-browser --session "$SESSION" eval "(()=>{const ratios=[1,.67,.5],elevations=[80,45,30],lines=[...document.querySelectorAll('.shared-views svg[aria-label^=\"Bird\"] .stem line')];return lines.length===3&&lines.every((line,index)=>{const length=Math.hypot(+line.getAttribute('x2')-+line.getAttribute('x1'),+line.getAttribute('y2')-+line.getAttribute('y1')),expected=35*ratios[index]*Math.cos(elevations[index]*Math.PI/180);return Math.abs(length-expected)<.02})})()")" == "true" ]] \
+  [[ "$(agent-browser --session "$SESSION" eval "(()=>{const ratios=[1,.67,.5],elevations=[90,45,30],lines=[...document.querySelectorAll('.shared-views svg[aria-label^=\"Bird\"] .stem line')];return lines.length===3&&lines.every((line,index)=>{const length=Math.hypot(+line.getAttribute('x2')-+line.getAttribute('x1'),+line.getAttribute('y2')-+line.getAttribute('y1')),expected=35*ratios[index]*Math.cos(elevations[index]*Math.PI/180);return Math.abs(length-expected)<.02})})()")" == "true" ]] \
     || { echo "FAIL u19-reference-plan-length: bird's-eye rays ignore elevation projection" >&2; exit 1; }
 }
 

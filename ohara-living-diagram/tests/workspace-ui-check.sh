@@ -173,13 +173,13 @@ check_mirror_synchronization() {
 
 check_vertical_insertion_markers() {
   agent-browser --session "$SESSION" click '[data-mode="reference"]' >/dev/null
-  for spec in "1 secondary" "2 secondary"; do
+  for spec in "0 subject" "1 secondary"; do
     read -r style role <<<"$spec"
     agent-browser --session "$SESSION" click "[data-style-index=\"$style\"]" >/dev/null
     marked="$(agent-browser --session "$SESSION" eval "(()=>{const stem=document.querySelector('#plan-view .stem[data-role=\"$role\"]'),line=stem.querySelector('line'),markers=stem.querySelectorAll('.insertion-point'),marker=markers[0];return stem.querySelectorAll('.stem-endpoint').length===0&&markers.length===1&&+marker.getAttribute('cx')===+line.getAttribute('x1')&&+marker.getAttribute('cy')===+line.getAttribute('y1')&&stem.querySelector('.vertical-cue')?.textContent==='VERTICAL'})()")"
     [[ "$marked" == "true" ]] || fail "w17-insertion-marker: vertical $role is rendered as nested base and tip in style $style"
   done
-  for style in 0 2; do
+  for style in 1 2; do
     agent-browser --session "$SESSION" click "[data-style-index=\"$style\"]" >/dev/null
     distinct="$(agent-browser --session "$SESSION" eval "(()=>{const stem=document.querySelector('#plan-view .stem[data-role=subject]');return stem.querySelectorAll('.stem-endpoint').length===1&&stem.querySelectorAll('.insertion-point').length===0&&!stem.querySelector('.vertical-cue')})()")"
     [[ "$distinct" == "true" ]] || fail "w17-insertion-marker: nonvertical Subject lost its separate endpoint marker in style $style"
@@ -188,7 +188,7 @@ check_vertical_insertion_markers() {
 
 check_fuku_insertion_placement() {
   agent-browser --session "$SESSION" click '[data-mode="reference"]' >/dev/null
-  for style in 1 2; do
+  for style in 1; do
     agent-browser --session "$SESSION" click "[data-style-index=\"$style\"]" >/dev/null
     displaced="$(agent-browser --session "$SESSION" eval "(()=>{const svg=document.querySelector('#plan-view'),marker=svg.querySelector('.stem[data-role=secondary] .insertion-point'),rim=svg.querySelector('[data-geometry=circular-rim]');return Math.hypot(+marker.getAttribute('cx')-+rim.getAttribute('cx'),+marker.getAttribute('cy')-+rim.getAttribute('cy'))>=22})()")"
     [[ "$displaced" == "true" ]] || fail "w21-fuku-placement: Fuku insertion remains inside the bowl's central region in style $style"
@@ -196,7 +196,7 @@ check_fuku_insertion_placement() {
 }
 
 check_fuku_insertion_color() {
-  for style in 1 2; do
+  for style in 1; do
     agent-browser --session "$SESSION" click "[data-style-index=\"$style\"]" >/dev/null
     agent-browser --session "$SESSION" click '[data-mode="lesson"]' >/dev/null
     agent-browser --session "$SESSION" click '.role-track [data-role="secondary"]' >/dev/null
@@ -269,8 +269,8 @@ check_upright_shu_inclination() {
   agent-browser --session "$SESSION" click '[data-mode="reference"]' >/dev/null
   table="$(agent-browser --session "$SESSION" get text '#reference-rows tr:first-child td:last-child')"
   length="$(agent-browser --session "$SESSION" eval "(()=>{const e=document.querySelector('#plan-view .stem[data-role=subject] line');return Math.hypot(+e.getAttribute('x2')-+e.getAttribute('x1'),+e.getAttribute('y2')-+e.getAttribute('y1'))})()")"
-  valid="$(awk "BEGIN {print (\"$label\"==\"80°\" && \"$table\"==\"80°\" && $length>6 && $length<6.2)}")"
-  [[ "$valid" == "1" ]] || fail "w20-upright-shu: Upright Shu is not rendered at provisional 80-degree elevation"
+  valid="$(awk "BEGIN {print (\"$label\"==\"90°\" && \"$table\"==\"90°\" && $length<0.2)}")"
+  [[ "$valid" == "1" ]] || fail "w20-upright-shu: Upright Shu is not rendered vertical at 90-degree elevation"
 }
 
 case "$TARGET" in
