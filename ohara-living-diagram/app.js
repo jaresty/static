@@ -62,9 +62,9 @@ const STYLES = [
     summary: 'The principal gesture travels close to the water surface, preserving an expressive field of open water.',
     insight: 'The empty water is active material. Low stems frame it rather than filling it.',
     stems: [
-      { role: 'subject', ratio: 1, azimuth: -45, elevation: 20, x: 40, y: 45 },
-      { role: 'secondary', ratio: 0.5, azimuth: 135, elevation: 80, x: 32, y: 35 },
-      { role: 'object', ratio: 0.5, azimuth: 30, elevation: 40, x: 55, y: 49 }
+      { role: 'subject', ratio: 1, azimuth: -45, elevation: 20, x: 32, y: 36 },
+      { role: 'secondary', ratio: 0.5, azimuth: 135, elevation: 80, x: 28, y: 30 },
+      { role: 'object', ratio: 0.5, azimuth: 30, elevation: 40, x: 28, y: 41 }
     ]
   }
 ];

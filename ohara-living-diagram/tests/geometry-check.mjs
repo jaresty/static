@@ -16,14 +16,14 @@ function styleLines(text) {
   return lines.map(line => {
     const id = line.match(/^\s*id: '([a-z-]+)'/);
     if (id) style = id[1];
-    const stem = line.match(/role: '(subject|secondary|object)'.*azimuth: (-?\d+), elevation: (-?\d+)/);
-    return { line, style, role: stem?.[1], az: stem && +stem[2], el: stem && +stem[3] };
+    const stem = line.match(/role: '(subject|secondary|object)'.*azimuth: (-?\d+), elevation: (-?\d+), x: (-?\d+), y: (-?\d+)/);
+    return { line, style, role: stem?.[1], az: stem && +stem[2], el: stem && +stem[3], x: stem && +stem[4], y: stem && +stem[5] };
   });
 }
 
 function appStem(text, style, role) {
   const hit = styleLines(text).find(row => row.style === style && row.role === role);
-  return hit ? { az: hit.az, el: hit.el } : { az: NaN, el: NaN };
+  return hit ? { az: hit.az, el: hit.el, x: hit.x, y: hit.y } : { az: NaN, el: NaN, x: NaN, y: NaN };
 }
 
 function modelStem(text, role) {
@@ -51,7 +51,9 @@ function mask(text, kind) {
     return styleLines(text).map(row => {
       if (!row.role) return row.line;
       const inF = F.some(([k, s, r]) => k === 'app' && s === row.style && r === row.role);
-      return inF ? row.line.replace(/azimuth: -?\d+, elevation: -?\d+/, 'azimuth: F, elevation: F') : row.line;
+      if (!inF) return row.line;
+      const masked = row.line.replace(/azimuth: -?\d+, elevation: -?\d+/, 'azimuth: F, elevation: F');
+      return row.style === 'water-reflecting' ? masked.replace(/x: -?\d+, y: -?\d+/, 'x: F, y: F') : masked;
     }).join('\n');
   }
   let current = null;
@@ -79,7 +81,18 @@ const assertions = [
     return a.az === 0 && a.el === 90 && m.az === 0 && m.el === 90;
   }],
   ['g5 az(S.obj) = -45 for S in {A.U, M}', () => appStem(app, 'upright', 'object').az === -45 && modelStem(model, 'object').az === -45],
-  ['g6 every token outside F equals HEAD', () => mask(app, 'app') === mask(head('app.js'), 'app') && mask(model, 'model') === mask(head('lesson-model.mjs'), 'model')]
+  ['g6 every token outside F equals HEAD', () => mask(app, 'app') === mask(head('app.js'), 'app') && mask(model, 'model') === mask(head('lesson-model.mjs'), 'model')],
+  ['g7 R kenzan clusters back-left: Fuku behind Shu, Kyaku not right of Shu, all inside the holder disc and bowl', () => {
+    const sub = appStem(app, 'water-reflecting', 'subject');
+    const sec = appStem(app, 'water-reflecting', 'secondary');
+    const obj = appStem(app, 'water-reflecting', 'object');
+    const inDisc = s => Math.hypot(s.x - sub.x, s.y - sub.y) <= 16;
+    return sub.x < 50 && sub.y < 50
+      && Math.hypot(sub.x - 50, sub.y - 50) <= 24
+      && sec.y < sub.y
+      && obj.x <= sub.x
+      && inDisc(sec) && inDisc(obj);
+  }]
 ];
 
 let failed = 0;
