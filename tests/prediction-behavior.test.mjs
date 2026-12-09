@@ -148,10 +148,12 @@ test('due badge is hidden and the list explains when nothing is due', async () =
   assert.match(await page.locator('#dueList').textContent(), /Nothing due/);
 });
 
-test('resolving hides the reasoning until answered, then records the outcome and note', async () => {
+test('a due entry shows its decision beside the prediction, then records the outcome and note', async () => {
   const page = await open({ entries: [entry({ id: 'e1', decision: 'Hire nobody', claim: 'Ships', due: localDate(-1) })] });
   await page.click('nav button[data-t=due]');
-  assert.doesNotMatch(await page.locator('#dueList').textContent(), /Hire nobody/);
+  const card = await page.locator('#dueList').textContent();
+  assert.match(card, /Ships[\s\S]*Hire nobody/);
+  assert.doesNotMatch(card, /Answer before you see your reasoning/);
   await page.click('#dueList button[data-o=partly]');
   assert.match(await page.locator('#dueList').textContent(), /Your decision: Hire nobody/);
   await page.fill('#dueList .note', 'Vendor delay');

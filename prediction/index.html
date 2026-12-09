@@ -165,7 +165,8 @@ function render(){
     <div class="card" data-id="${esc(x.id)}">
       <p class="meta">Due ${esc(fmt(x.due))} · ${esc(x.domain)}</p>
       <p class="claim">${esc(x.claim)}</p>
-      <p class="meta">Did it happen? Answer before you see your reasoning.</p>
+      <p>Your decision: ${esc(x.decision)}</p>
+      <p class="meta">Did it happen?</p>
       <div class="row">
         <button class="btn" data-o="yes">Yes</button>
         <button class="btn ghost" data-o="partly">Partly</button>
